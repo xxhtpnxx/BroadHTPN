@@ -6,28 +6,29 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    env:
+      THEOS: ${{ github.workspace }}/../theos
     steps:
       - uses: actions/checkout@v4
 
       - name: Install dependencies
-        run: brew install ldid make dpkg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential fakeroot rsync curl perl zip git libxml2 libz3-dev
 
       - name: Setup Theos
         run: |
-          git clone --recursive --depth 1 https://github.com/theos/theos.git $HOME/theos
-          git clone --depth 1 https://github.com/theos/sdks.git $HOME/theos-sdks
-          for sdk in $HOME/theos-sdks/*.sdk; do
-            if [ -d "$sdk/System/Library/PrivateFrameworks/Preferences.framework" ]; then
-              cp -R "$sdk" $HOME/theos/sdks/
-            fi
-          done
-          echo "SDKs:"; ls $HOME/theos/sdks
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/toolchain"
+          curl -sL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-$(uname -m).tar.xz" \
+            | tar -xJf - -C "$THEOS/toolchain"
+          git clone --depth 1 https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$THEOS/sdks/"
+          ls "$THEOS/sdks" "$THEOS/toolchain"
 
       - name: Build package
-        run: |
-          export THEOS=$HOME/theos
-          gmake package FINALPACKAGE=1
+        run: make package FINALPACKAGE=1
 
       - uses: actions/upload-artifact@v4
         with:
