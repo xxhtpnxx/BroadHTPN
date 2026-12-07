@@ -2,9 +2,13 @@
 
 Tweak bàn phím kiểu **máy đánh chữ cổ** (typewriter) cho iOS 15–16, rootless (Dopamine).
 
-- Mỗi phím có bóng tối và bóng sáng nên trông nổi lên khỏi nền
+- Phím tròn có viền kim loại, thân phím dày, vệt sáng và bóng đổ
+- Chữ in hoa font có chân, phím xoá màu đỏ đô
 - Khi nhấn, phím lún xuống
-- Nền bàn phím đổi sang màu `#2B2E35`, tắt lớp blur mặc định
+
+## Cài đặt
+
+Vào **Cài đặt > BroadHTPN** để đổi: bật/tắt, màu nền, mặt phím, viền kim loại, thân phím, phím xoá, màu chữ, font, cỡ chữ, khoảng cách, độ dày viền, chiều sâu, độ lún, độ đậm bóng. Đóng rồi mở lại bàn phím để áp dụng.
 
 ## Tải bản build
 
@@ -16,6 +20,3 @@ Vào tab **Actions**, chọn lần build mới nhất, rồi tải artifact `Bro
 make package FINALPACKAGE=1
 ```
 
-## Tuỳ chỉnh
-
-Sửa các hằng số ở đầu file `Tweak.x`: màu, `kRadius`, `kOffset`, `kBlur`, `kInsetX`, `kInsetY`.

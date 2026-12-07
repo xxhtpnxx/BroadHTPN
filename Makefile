@@ -11,3 +11,6 @@ BroadHTPN_CFLAGS = -fobjc-arc
 BroadHTPN_FRAMEWORKS = UIKit QuartzCore
 
 include $(THEOS_MAKE_PATH)/tweak.mk
+
+SUBPROJECTS += broadhtpnprefs
+include $(THEOS_MAKE_PATH)/aggregate.mk
