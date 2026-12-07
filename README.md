@@ -1,6 +1,6 @@
 # BroadHTPN
 
-Tweak bàn phím kiểu **nổi mềm tối** (dark neumorphism) cho iOS 15–16, rootless (Dopamine).
+Tweak bàn phím kiểu **máy đánh chữ cổ** (typewriter) cho iOS 15–16, rootless (Dopamine).
 
 - Mỗi phím có bóng tối và bóng sáng nên trông nổi lên khỏi nền
 - Khi nhấn, phím lún xuống

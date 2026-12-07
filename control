@@ -1,8 +1,8 @@
 Package: com.htpn.broadhtpn
 Name: BroadHTPN
-Version: 0.1.1
+Version: 0.2.0
 Architecture: iphoneos-arm64
-Description: Ban phim kieu noi mem toi (dark neumorphism)
+Description: Ban phim kieu may danh chu co (typewriter)
 Maintainer: HTPN
 Author: HTPN
 Section: Tweaks
