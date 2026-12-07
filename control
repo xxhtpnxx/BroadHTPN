@@ -1,6 +1,6 @@
 Package: com.htpn.broadhtpn
 Name: BroadHTPN
-Version: 0.1.0
+Version: 0.1.1
 Architecture: iphoneos-arm64
 Description: Ban phim kieu noi mem toi (dark neumorphism)
 Maintainer: HTPN
