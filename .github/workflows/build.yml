@@ -15,7 +15,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential fakeroot rsync curl perl zip git libxml2 libz3-dev
+          sudo apt-get install -y -qq build-essential fakeroot rsync curl perl zip git libz3-dev
 
       - name: Setup Theos
         run: |
