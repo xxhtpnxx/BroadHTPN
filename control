@@ -1,6 +1,6 @@
 Package: com.htpn.broadhtpn
 Name: BroadHTPN
-Version: 0.2.0
+Version: 0.2.1
 Architecture: iphoneos-arm64
 Description: Ban phim kieu may danh chu co (typewriter)
 Maintainer: HTPN

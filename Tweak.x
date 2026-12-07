@@ -13,8 +13,8 @@
 #pragma mark - Tuy chinh
 
 #define TW_BG          0x141416   // nen ban phim
-#define TW_BAR         0x2A2A2D   // can go chu phia sau
-#define TW_BAR_HI      0x4A4A4E   // vien sang cua can go
+#define TW_BASE_TOP    0x2A2A2E   // than phim (chieu sau)
+#define TW_BASE_BOT    0x050506
 #define TW_RING_TOP    0xD9D9DC   // vien kim loai (tren)
 #define TW_RING_BOT    0x3C3C40   // vien kim loai (duoi)
 #define TW_FACE_TOP    0x34343A   // mat phim (tren)
@@ -26,7 +26,8 @@
 static NSString *const kFontName = @"Georgia";   // font co chan (serif)
 static const CGFloat kInset      = 2.0;          // khoang cach giua cac phim
 static const CGFloat kRing       = 2.5;          // do day vien kim loai
-static const CGFloat kPressDown  = 2.0;          // do lun khi nhan
+static const CGFloat kDepth      = 5.0;          // do day than phim
+static const CGFloat kPressDown  = 4.0;          // do lun khi nhan (<= kDepth)
 
 // state cua UIKBKeyView khi dang nhan (iOS 15-16 thuong la 4)
 #define KB_STATE_ACTIVE 4
@@ -100,6 +101,8 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
 
 @interface TWKeyLayer : CALayer
 @property (nonatomic, strong) CALayer *shadowL;
+@property (nonatomic, strong) CAGradientLayer *base;
+@property (nonatomic, strong) CAGradientLayer *gloss;
 @property (nonatomic, strong) CAGradientLayer *ring;
 @property (nonatomic, strong) CAGradientLayer *face;
 @property (nonatomic, strong) CATextLayer *text;
@@ -120,11 +123,22 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
         _shadowL.shadowColor = UIColor.blackColor.CGColor;
         _shadowL.shadowOpacity = 0.85;
 
+        _base = [CAGradientLayer layer];
+        _base.masksToBounds = YES;
+        _base.colors = @[(id)HEX(TW_BASE_TOP).CGColor, (id)HEX(TW_BASE_BOT).CGColor];
+
         _ring = [CAGradientLayer layer];
         _ring.masksToBounds = YES;
 
         _face = [CAGradientLayer layer];
         _face.masksToBounds = YES;
+        _face.borderWidth = 0.75;
+        _face.borderColor = [UIColor colorWithWhite:0 alpha:0.7].CGColor;
+
+        // vet sang hinh elip o nua tren mat phim
+        _gloss = [CAGradientLayer layer];
+        _gloss.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.22].CGColor,
+                          (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
 
         _text = [CATextLayer layer];
         _text.contentsScale = scale;
@@ -137,8 +151,10 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
         _icon.contentsGravity = kCAGravityCenter;
 
         [self addSublayer:_shadowL];
+        [self addSublayer:_base];
         [self addSublayer:_ring];
         [self addSublayer:_face];
+        [self addSublayer:_gloss];
         [self addSublayer:_text];
         [self addSublayer:_icon];
     }
@@ -155,6 +171,7 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
 
     // Hinh dang: tron cho phim chu, vien thuoc cho phim rong
     CGRect area = CGRectInset(CGRectMake(0, 0, b.size.width, b.size.height), kInset, kInset);
+    area.size.height -= kDepth;   // chua cho cho than phim ben duoi
     CGRect shape = area;
     BOOL round = (area.size.width <= area.size.height * 1.25);
     if (round) {
@@ -165,10 +182,15 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     CGFloat down = pressed ? kPressDown : 0;
     CGRect moved = CGRectOffset(shape, 0, down);
 
-    _shadowL.frame = shape;
+    CGRect baseR = CGRectOffset(shape, 0, kDepth);
+    _shadowL.frame = baseR;
     _shadowL.shadowPath = [UIBezierPath bezierPathWithRoundedRect:_shadowL.bounds cornerRadius:radius].CGPath;
-    _shadowL.shadowOffset = CGSizeMake(0, pressed ? 1 : 3.5);
-    _shadowL.shadowRadius = pressed ? 1.5 : 3.0;
+    _shadowL.shadowOffset = CGSizeMake(0, pressed ? 1.5 : 5.0);
+    _shadowL.shadowRadius = pressed ? 2.0 : 5.0;
+    _shadowL.shadowOpacity = pressed ? 0.7 : 0.95;
+
+    _base.frame = baseR;
+    _base.cornerRadius = radius;
 
     _ring.frame = moved;
     _ring.cornerRadius = radius;
@@ -180,7 +202,13 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     BOOL del = (kind == TWKindDelete);
     _face.colors = @[(id)HEX(del ? TW_DEL_TOP : TW_FACE_TOP).CGColor,
                      (id)HEX(del ? TW_DEL_BOT : TW_FACE_BOT).CGColor];
-    if (pressed) _face.opacity = 0.85; else _face.opacity = 1.0;
+    _face.opacity = pressed ? 0.9 : 1.0;
+
+    CGRect gl = CGRectMake(faceR.origin.x + faceR.size.width * 0.18, faceR.origin.y + 1.5,
+                           faceR.size.width * 0.64, faceR.size.height * 0.42);
+    _gloss.frame = gl;
+    _gloss.cornerRadius = MIN(gl.size.width, gl.size.height) / 2.0;
+    _gloss.opacity = pressed ? 0.5 : 1.0;
 
     // Noi dung
     NSString *sym = nil;
@@ -285,42 +313,14 @@ static void tw_setState(id self, SEL _cmd, NSInteger st) {
     TWStyleKey((UIView *)self, st == KB_STATE_ACTIVE, YES);
 }
 
-#pragma mark - Nen + can go chu
+#pragma mark - Nen
 
 static const void *kBgKey = &kBgKey;
 
-static CALayer *MakeTypebars(CGRect b) {
+static CALayer *MakeBackground(CGRect b) {
     CALayer *root = [CALayer layer];
     root.frame = b;
     root.backgroundColor = HEX(TW_BG).CGColor;
-
-    // Can go chu: cac thanh doc xep hinh quat o phia tren, sau hang phim
-    NSInteger n = 18;
-    CGFloat w = b.size.width;
-    CGFloat top = b.size.height * 0.04;
-    CGFloat len = b.size.height * 0.55;
-    CGFloat span = w * 0.72;
-    CGFloat x0 = (w - span) / 2;
-    for (NSInteger i = 0; i < n; i++) {
-        CGFloat t = (CGFloat)i / (n - 1);
-        CALayer *bar = [CALayer layer];
-        bar.backgroundColor = HEX(TW_BAR).CGColor;
-        bar.borderColor = HEX(TW_BAR_HI).CGColor;
-        bar.borderWidth = 0.5;
-        bar.cornerRadius = 2.0;
-        bar.frame = CGRectMake(x0 + span * t - 2, top, 4, len);
-        // nghieng nhe ve hai ben nhu hinh quat
-        bar.anchorPoint = CGPointMake(0.5, 1.0);
-        bar.position = CGPointMake(x0 + span * t, top + len);
-        bar.transform = CATransform3DMakeRotation((t - 0.5) * 0.25, 0, 0, 1);
-        [root addSublayer:bar];
-
-        CALayer *cap = [CALayer layer];
-        cap.backgroundColor = HEX(TW_BAR_HI).CGColor;
-        cap.cornerRadius = 3.0;
-        cap.frame = CGRectMake(-1, -2, 6, 8);
-        [bar addSublayer:cap];
-    }
     return root;
 }
 
@@ -336,7 +336,7 @@ static CALayer *MakeTypebars(CGRect b) {
     [CATransaction setDisableActions:YES];
     [bg removeFromSuperlayer];
     if (!CGRectIsEmpty(v.bounds)) {
-        bg = MakeTypebars(v.bounds);
+        bg = MakeBackground(v.bounds);
         bg.zPosition = 100;   // phu len lop blur, van nam sau cac phim
         [v.layer addSublayer:bg];
         objc_setAssociatedObject(v, kBgKey, bg, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
