@@ -6,29 +6,24 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    env:
-      THEOS: ${{ github.workspace }}/../theos
+    # macOS Intel: tranh hang doi cua may macOS arm64; can Xcode de arm64e dung ABI moi (iOS 14+)
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
       - name: Install dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential fakeroot rsync curl perl zip git libz3-dev
+        run: brew install ldid make
 
       - name: Setup Theos
         run: |
-          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
-          mkdir -p "$THEOS/toolchain"
-          curl -sL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-$(uname -m).tar.xz" \
-            | tar -xJf - -C "$THEOS/toolchain"
-          git clone --depth 1 https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
-          cp -R "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$THEOS/sdks/"
-          ls "$THEOS/sdks" "$THEOS/toolchain"
+          git clone --recursive --depth 1 https://github.com/theos/theos.git $HOME/theos
+          git clone --depth 1 https://github.com/theos/sdks.git $HOME/theos-sdks
+          cp -R $HOME/theos-sdks/iPhoneOS16.5.sdk $HOME/theos/sdks/
 
       - name: Build package
-        run: make package FINALPACKAGE=1
+        run: |
+          export THEOS=$HOME/theos
+          gmake package FINALPACKAGE=1
 
       - uses: actions/upload-artifact@v4
         with:
