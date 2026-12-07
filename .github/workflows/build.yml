@@ -17,7 +17,12 @@ jobs:
         run: |
           git clone --recursive --depth 1 https://github.com/theos/theos.git $HOME/theos
           git clone --depth 1 https://github.com/theos/sdks.git $HOME/theos-sdks
-          cp -R $HOME/theos-sdks/*.sdk $HOME/theos/sdks/
+          for sdk in $HOME/theos-sdks/*.sdk; do
+            if [ -d "$sdk/System/Library/PrivateFrameworks/Preferences.framework" ]; then
+              cp -R "$sdk" $HOME/theos/sdks/
+            fi
+          done
+          echo "SDKs:"; ls $HOME/theos/sdks
 
       - name: Build package
         run: |
