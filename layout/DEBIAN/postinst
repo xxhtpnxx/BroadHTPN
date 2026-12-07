@@ -1,0 +1,6 @@
+#!/bin/sh
+# Thu muc chua ban sao cai dat, Settings (user mobile) can ghi duoc
+mkdir -p /var/jb/Library/BroadHTPN
+chown mobile:mobile /var/jb/Library/BroadHTPN 2>/dev/null
+chmod 755 /var/jb/Library/BroadHTPN
+exit 0

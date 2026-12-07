@@ -12,6 +12,9 @@ static void BHNotify(void) {
                                          CFSTR(PREFS_CHANGED), NULL, NULL, YES);
 }
 
+#define PREFS_DIR    @"/var/jb/Library/BroadHTPN"
+#define PREFS_MIRROR @"/var/jb/Library/BroadHTPN/prefs.plist"
+
 static NSString *BHHexFromColor(UIColor *c) {
     CGFloat r = 0, g = 0, b = 0, a = 1;
     [c getRed:&r green:&g blue:&b alpha:&a];
@@ -44,12 +47,29 @@ static NSString *BHHexFromColor(UIColor *c) {
     return v ?: [spec propertyForKey:@"default"];
 }
 
+// Ghi ban sao cac gia tri vao thu muc jailbreak de ban phim (trong sandbox) doc duoc
+- (void)bh_writeMirror {
+    NSUserDefaults *d = [self prefs];
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    for (PSSpecifier *s in [self specifiers]) {
+        NSString *key = [s propertyForKey:@"key"];
+        id v = key ? [d objectForKey:key] : nil;
+        if (key && v) out[key] = v;
+    }
+    [[NSFileManager defaultManager] createDirectoryAtPath:PREFS_DIR
+                              withIntermediateDirectories:YES attributes:nil error:nil];
+    [out writeToFile:PREFS_MIRROR atomically:YES];
+    [[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions: @0644}
+                                     ofItemAtPath:PREFS_MIRROR error:nil];
+}
+
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)spec {
     NSString *key = [spec propertyForKey:@"key"];
     if (!key) return;
     NSUserDefaults *d = [self prefs];
     [d setObject:value forKey:key];
     [d synchronize];
+    [self bh_writeMirror];
     BHNotify();
 }
 
@@ -95,6 +115,7 @@ static NSString *BHHexFromColor(UIColor *c) {
             if (key) [d removeObjectForKey:key];
         }
         [d synchronize];
+        [self bh_writeMirror];
         BHNotify();
         [self reloadSpecifiers];
     }]];

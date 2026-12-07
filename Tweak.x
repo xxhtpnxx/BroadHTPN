@@ -51,19 +51,24 @@ static UIColor *Darker(UIColor *c, CGFloat f) {
     return [UIColor colorWithRed:r * f green:g * f blue:b * f alpha:a];
 }
 
-static CGFloat NumPref(NSUserDefaults *d, NSString *k, CGFloat def, CGFloat lo, CGFloat hi) {
+static CGFloat NumPref(NSDictionary *d, NSString *k, CGFloat def, CGFloat lo, CGFloat hi) {
     id v = [d objectForKey:k];
     CGFloat x = [v respondsToSelector:@selector(doubleValue)] ? [v doubleValue] : def;
     return MAX(lo, MIN(hi, x));
 }
 
-static BOOL BoolPref(NSUserDefaults *d, NSString *k, BOOL def) {
+static BOOL BoolPref(NSDictionary *d, NSString *k, BOOL def) {
     id v = [d objectForKey:k];
     return [v respondsToSelector:@selector(boolValue)] ? [v boolValue] : def;
 }
 
+// Ban sao cai dat nam trong thu muc jailbreak: app trong sandbox van doc duoc
+#define PREFS_MIRROR @"/var/jb/Library/BroadHTPN/prefs.plist"
+
 static void LoadPrefs(void) {
-    NSUserDefaults *d = [[NSUserDefaults alloc] initWithSuiteName:PREFS_ID];
+    NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:PREFS_MIRROR];
+    if (![d isKindOfClass:[NSDictionary class]])
+        d = [[[NSUserDefaults alloc] initWithSuiteName:PREFS_ID] dictionaryRepresentation];
     gEnabled   = BoolPref(d, @"enabled", YES);
     gUppercase = BoolPref(d, @"uppercase", YES);
     gGloss     = BoolPref(d, @"gloss", YES);
