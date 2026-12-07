@@ -1,0 +1,9 @@
+Package: com.htpn.broadhtpn
+Name: BroadHTPN
+Version: 0.1.0
+Architecture: iphoneos-arm64
+Description: Ban phim kieu noi mem toi (dark neumorphism)
+Maintainer: HTPN
+Author: HTPN
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)
