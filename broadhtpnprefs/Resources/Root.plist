@@ -55,6 +55,20 @@
 			<string>Vệt sáng trên mặt phím</string>
 		</dict>
 		<dict>
+			<key>PostNotification</key>
+			<string>com.htpn.broadhtpn/changed</string>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>com.htpn.broadhtpn</string>
+			<key>key</key>
+			<string>concave</string>
+			<key>label</key>
+			<string>Mặt phím lõm (kiểu máy đánh chữ)</string>
+		</dict>
+		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
@@ -344,7 +358,7 @@
 			<key>cell</key>
 			<string>PSSliderCell</string>
 			<key>default</key>
-			<real>5.0</real>
+			<real>3.0</real>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>

@@ -22,12 +22,13 @@
 static BOOL      gEnabled   = YES;
 static BOOL      gUppercase = YES;
 static BOOL      gGloss     = YES;
+static BOOL      gConcave   = YES;   // mat phim lom
 static UIColor  *gBG, *gFaceTop, *gFaceBot, *gRingTop, *gRingBot, *gBase, *gDelTop, *gDelBot, *gText;
 static NSString *gFont      = @"Georgia";
 static CGFloat   gTextScale = 0.62;  // co chu so voi mat phim
 static CGFloat   gInset     = 2.0;   // khoang cach giua cac phim
 static CGFloat   gRing      = 2.5;   // do day vien kim loai
-static CGFloat   gDepth     = 5.0;   // do day than phim
+static CGFloat   gDepth     = 3.0;   // do day than phim
 static CGFloat   gPress     = 4.0;   // do lun khi nhan
 static CGFloat   gShadow    = 0.95;  // do dam bong do
 static NSUInteger gGen      = 1;     // tang moi lan doi cai dat -> ve lai
@@ -72,6 +73,7 @@ static void LoadPrefs(void) {
     gEnabled   = BoolPref(d, @"enabled", YES);
     gUppercase = BoolPref(d, @"uppercase", YES);
     gGloss     = BoolPref(d, @"gloss", YES);
+    gConcave   = BoolPref(d, @"concave", YES);
 
     gBG      = ColorFromHex([d objectForKey:@"bgColor"],   @"#141416");
     gFaceTop = ColorFromHex([d objectForKey:@"faceTop"],   @"#34343A");
@@ -89,7 +91,7 @@ static void LoadPrefs(void) {
     gTextScale = NumPref(d, @"textScale", 62, 30, 90) / 100.0;
     gInset     = NumPref(d, @"inset",     2.0, 0, 8);
     gRing      = NumPref(d, @"ring",      2.5, 0, 6);
-    gDepth     = NumPref(d, @"depth",     5.0, 0, 12);
+    gDepth     = NumPref(d, @"depth",     3.0, 0, 12);
     gPress     = MIN(NumPref(d, @"press", 4.0, 0, 12), gDepth);
     gShadow    = NumPref(d, @"shadow",    0.95, 0, 1);
 
@@ -169,6 +171,7 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
 @property (nonatomic, strong) CAGradientLayer *ring;
 @property (nonatomic, strong) CAGradientLayer *face;
 @property (nonatomic, strong) CAGradientLayer *gloss;
+@property (nonatomic, strong) CAShapeLayer *inner;
 @property (nonatomic, strong) CATextLayer *text;
 @property (nonatomic, strong) CALayer *icon;
 @property (nonatomic, assign) TWKind kind;
@@ -205,6 +208,13 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
         _gloss.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.22].CGColor,
                           (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
 
+        // Bong hat vao trong o mep tren -> cam giac mat phim lom
+        _inner = [CAShapeLayer layer];
+        _inner.masksToBounds = YES;
+        _inner.fillRule = kCAFillRuleEvenOdd;
+        _inner.fillColor = UIColor.blackColor.CGColor;
+        _inner.shadowColor = UIColor.blackColor.CGColor;
+
         _text = [CATextLayer layer];
         _text.contentsScale = scale;
         _text.alignmentMode = kCAAlignmentCenter;
@@ -219,6 +229,7 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
         [self addSublayer:_ring];
         [self addSublayer:_face];
         [self addSublayer:_gloss];
+        [self addSublayer:_inner];
         [self addSublayer:_text];
         [self addSublayer:_icon];
     }
@@ -272,14 +283,44 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     _face.frame = faceR;
     _face.cornerRadius = MAX(0, radius - gRing);
     BOOL del = (kind == TWKindDelete);
-    _face.colors = @[(id)(del ? gDelTop : gFaceTop).CGColor,
-                     (id)(del ? gDelBot : gFaceBot).CGColor];
+    UIColor *fTop = del ? gDelTop : gFaceTop;   // mau sang
+    UIColor *fBot = del ? gDelBot : gFaceBot;   // mau toi
+    // Lom: toi o tren, sang dan xuong duoi. Loi: nguoc lai.
+    _face.colors = gConcave ? @[(id)fBot.CGColor, (id)fTop.CGColor]
+                            : @[(id)fTop.CGColor, (id)fBot.CGColor];
+    _face.borderWidth = gConcave ? 1.2 : 0.75;
+    _face.borderColor = [UIColor colorWithWhite:0 alpha:gConcave ? 0.9 : 0.7].CGColor;
     _face.opacity = pressed ? 0.9 : 1.0;
 
-    CGRect gl = CGRectMake(faceR.origin.x + faceR.size.width * 0.18, faceR.origin.y + 1.5,
-                           faceR.size.width * 0.64, faceR.size.height * 0.42);
-    _gloss.frame = gl;
-    _gloss.cornerRadius = MIN(gl.size.width, gl.size.height) / 2.0;
+    CGFloat fr = MAX(0, radius - gRing);
+    if (gConcave) {
+        // Vet sang mong o mep duoi ben trong (anh sang hat len long chao)
+        CGRect gl = CGRectMake(faceR.origin.x + faceR.size.width * 0.15,
+                               CGRectGetMaxY(faceR) - faceR.size.height * 0.38,
+                               faceR.size.width * 0.70, faceR.size.height * 0.34);
+        _gloss.frame = gl;
+        _gloss.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.0].CGColor,
+                          (id)[UIColor colorWithWhite:1 alpha:0.10].CGColor];
+
+        _inner.hidden = NO;
+        _inner.frame = faceR;
+        _inner.cornerRadius = fr;
+        UIBezierPath *ip = [UIBezierPath bezierPathWithRect:CGRectInset(_inner.bounds, -20, -20)];
+        [ip appendPath:[UIBezierPath bezierPathWithRoundedRect:_inner.bounds cornerRadius:fr]];
+        _inner.path = ip.CGPath;
+        _inner.shadowPath = ip.CGPath;
+        _inner.shadowOffset = CGSizeMake(0, pressed ? 1.5 : 3.0);
+        _inner.shadowRadius = pressed ? 2.0 : 3.0;
+        _inner.shadowOpacity = 0.9;
+    } else {
+        CGRect gl = CGRectMake(faceR.origin.x + faceR.size.width * 0.18, faceR.origin.y + 1.5,
+                               faceR.size.width * 0.64, faceR.size.height * 0.42);
+        _gloss.frame = gl;
+        _gloss.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.22].CGColor,
+                          (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
+        _inner.hidden = YES;
+    }
+    _gloss.cornerRadius = MIN(_gloss.bounds.size.width, _gloss.bounds.size.height) / 2.0;
     _gloss.hidden = !gGloss;
     _gloss.opacity = pressed ? 0.5 : 1.0;
 
