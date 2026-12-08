@@ -327,6 +327,13 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
 #pragma mark - Gan vao phim
 
 static const CGFloat kPopupMinHeight = 75.0;
+
+// Bo qua: popup, vung luoi emoji, thanh chon nhom emoji (khong phai phim that)
+static BOOL ShouldSkipFrame(TWKind kind, CGSize sz) {
+    if (sz.height > kPopupMinHeight) return YES;
+    if (kind == TWKindEmoji && sz.width > sz.height * 1.6) return YES;
+    return NO;
+}
 static const void *kTWKey  = &kTWKey;
 static const void *kBusy   = &kBusy;
 
@@ -344,7 +351,7 @@ static void TWStyleKey(UIView *v, BOOL pressed, BOOL animated) {
     NSString *label = nil;
     TWKind kind = gEnabled ? KindForKey(v, &label) : TWKindSkip;
     // Bong bong phong to khi nhan / popup giu nguyen kieu goc
-    if (v.bounds.size.height > kPopupMinHeight) kind = TWKindSkip;
+    if (ShouldSkipFrame(kind, v.bounds.size)) kind = TWKindSkip;
     TWKeyLayer *tw = objc_getAssociatedObject(v, kTWKey);
 
     [CATransaction begin];
@@ -446,7 +453,10 @@ static void TWStyleKeyplane(UIView *v) {
     box.sublayers = nil;
     NSMutableDictionary *map = [NSMutableDictionary dictionary];
 
-    BOOL ok = gEnabled && [keys isKindOfClass:[NSArray class]] && keys.count > 0;
+    // Ban phim emoji: giu nguyen kieu goc
+    NSString *planeName = [SafeStr(plane, @selector(name)) lowercaseString] ?: @"";
+    BOOL isEmoji = [planeName containsString:@"emoji"];
+    BOOL ok = gEnabled && !isEmoji && [keys isKindOfClass:[NSArray class]] && keys.count > 0;
     box.hidden = !ok;
     if (ok) {
         box.frame = v.bounds;
@@ -457,7 +467,7 @@ static void TWStyleKeyplane(UIView *v) {
             if (CGRectIsNull(f) || CGRectIsEmpty(f)) continue;
             NSString *label = nil;
             TWKind kind = KindForTree(key, &label);
-            if (kind == TWKindSkip) continue;
+            if (kind == TWKindSkip || ShouldSkipFrame(kind, f.size)) continue;
             TWKeyLayer *tw = [TWKeyLayer layer];
             [box addSublayer:tw];
             [tw applyKind:kind label:label bounds:f pressed:NO];
