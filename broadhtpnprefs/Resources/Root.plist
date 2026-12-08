@@ -350,6 +350,54 @@
 			<key>cell</key>
 			<string>PSStaticTextCell</string>
 			<key>label</key>
+			<string>Kích thước phím (%)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.htpn.broadhtpn/changed</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>100</integer>
+			<key>defaults</key>
+			<string>com.htpn.broadhtpn</string>
+			<key>key</key>
+			<string>keyScale</string>
+			<key>max</key>
+			<integer>100</integer>
+			<key>min</key>
+			<integer>60</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
+			<string>Độ lõm mặt phím (%)</string>
+		</dict>
+		<dict>
+			<key>PostNotification</key>
+			<string>com.htpn.broadhtpn/changed</string>
+			<key>cell</key>
+			<string>PSSliderCell</string>
+			<key>default</key>
+			<integer>70</integer>
+			<key>defaults</key>
+			<string>com.htpn.broadhtpn</string>
+			<key>key</key>
+			<string>concaveAmt</string>
+			<key>max</key>
+			<integer>100</integer>
+			<key>min</key>
+			<integer>0</integer>
+			<key>showValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSStaticTextCell</string>
+			<key>label</key>
 			<string>Độ dày thân phím (chiều sâu)</string>
 		</dict>
 		<dict>

@@ -23,6 +23,9 @@ static BOOL      gEnabled   = YES;
 static BOOL      gUppercase = YES;
 static BOOL      gGloss     = YES;
 static BOOL      gConcave   = YES;   // mat phim lom
+static CGFloat   gConcaveAmt = 0.7;  // do lom 0..1
+static CGFloat   gKeyScale  = 1.0;   // kich thuoc phim 0.6..1
+static CGFloat   gRoundD    = 0;     // duong kinh chung cho phim tron (tinh theo keyplane)
 static UIColor  *gBG, *gFaceTop, *gFaceBot, *gRingTop, *gRingBot, *gBase, *gDelTop, *gDelBot, *gText;
 static NSString *gFont      = @"Georgia";
 static CGFloat   gTextScale = 0.62;  // co chu so voi mat phim
@@ -74,6 +77,8 @@ static void LoadPrefs(void) {
     gUppercase = BoolPref(d, @"uppercase", YES);
     gGloss     = BoolPref(d, @"gloss", YES);
     gConcave   = BoolPref(d, @"concave", YES);
+    gConcaveAmt = NumPref(d, @"concaveAmt", 70, 0, 100) / 100.0;
+    gKeyScale  = NumPref(d, @"keyScale", 100, 60, 100) / 100.0;
 
     gBG      = ColorFromHex([d objectForKey:@"bgColor"],   @"#141416");
     gFaceTop = ColorFromHex([d objectForKey:@"faceTop"],   @"#3A3A3F");
@@ -179,6 +184,7 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
 @property (nonatomic, assign) CGRect lastBounds;
 @property (nonatomic, assign) BOOL pressed;
 @property (nonatomic, assign) NSUInteger gen;
+@property (nonatomic, assign) CGFloat fixedD;
 @end
 
 @implementation TWKeyLayer
@@ -253,14 +259,26 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     if (area.size.height < 4 || area.size.width < 4) { self.hidden = YES; return; }
     self.hidden = NO;
 
-    CGRect shape = area;
+    // Tam cua ca khoi (mat phim + than phim) trung voi tam o phim
+    CGFloat cx = b.size.width / 2.0;
+    CGFloat cy = (b.size.height - gDepth) / 2.0;
+
     BOOL isFunc = (kind == TWKindShift || kind == TWKindDelete || kind == TWKindReturn
                    || kind == TWKindSpace || kind == TWKindMore);
     BOOL round = !isFunc && (area.size.width <= area.size.height * 1.35);
+    CGRect shape;
     if (round) {
         CGFloat d = MIN(area.size.width, area.size.height);
-        shape = CGRectMake(CGRectGetMidX(area) - d / 2, CGRectGetMidY(area) - d / 2, d, d);
+        if (gRoundD > 0) _fixedD = gRoundD;           // cung co voi cac phim tron khac
+        if (_fixedD > 0) d = MIN(d, _fixedD);
+        d *= gKeyScale;
+        shape = CGRectMake(cx - d / 2, cy - d / 2, d, d);
+    } else {
+        CGFloat h = area.size.height * gKeyScale;
+        CGFloat w = area.size.width - (area.size.height - h);
+        shape = CGRectMake(cx - w / 2, cy - h / 2, w, h);
     }
+    shape = CGRectIntegral(shape);
     CGFloat radius = MIN(shape.size.width, shape.size.height) / 2.0;
     CGFloat down = pressed ? gPress : 0;
     CGRect moved = CGRectOffset(shape, 0, down);
@@ -290,8 +308,11 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     UIColor *fTop = del ? gDelTop : gFaceTop;   // mau sang
     UIColor *fBot = del ? gDelBot : gFaceBot;   // mau toi
     // Lom: toi o tren, sang dan xuong duoi. Loi: nguoc lai.
-    _face.colors = gConcave ? @[(id)fBot.CGColor, (id)fTop.CGColor]
+    CGFloat a = gConcaveAmt;
+    _face.colors = gConcave ? @[(id)Darker(fBot, 1.0 - 0.5 * a).CGColor,
+                                (id)fBot.CGColor, (id)fTop.CGColor]
                             : @[(id)fTop.CGColor, (id)fBot.CGColor];
+    _face.locations = gConcave ? @[@0.0, @0.45, @1.0] : nil;
     _face.borderWidth = 1.0;
     _face.borderColor = [UIColor colorWithWhite:0 alpha:0.75].CGColor;
     _face.opacity = pressed ? 0.9 : 1.0;
@@ -304,18 +325,19 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
                                faceR.size.width * 0.70, faceR.size.height * 0.34);
         _gloss.frame = gl;
         _gloss.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.0].CGColor,
-                          (id)[UIColor colorWithWhite:1 alpha:0.10].CGColor];
+                          (id)[UIColor colorWithWhite:1 alpha:0.04 + 0.14 * a].CGColor];
 
-        _inner.hidden = NO;
+        _inner.hidden = (a <= 0.01);
         _inner.frame = faceR;
         _inner.cornerRadius = fr;
         UIBezierPath *ip = [UIBezierPath bezierPathWithRect:CGRectInset(_inner.bounds, -20, -20)];
         [ip appendPath:[UIBezierPath bezierPathWithRoundedRect:_inner.bounds cornerRadius:fr]];
         _inner.path = ip.CGPath;
         _inner.shadowPath = ip.CGPath;
-        _inner.shadowOffset = CGSizeMake(0, pressed ? 1.0 : 2.0);
-        _inner.shadowRadius = pressed ? 1.5 : 2.5;
-        _inner.shadowOpacity = 0.55;
+        CGFloat k = pressed ? 0.6 : 1.0;
+        _inner.shadowOffset = CGSizeMake(0, (1.0 + 3.5 * a) * k);
+        _inner.shadowRadius = (1.5 + 3.5 * a) * k;
+        _inner.shadowOpacity = 0.3 + 0.65 * a;
     } else {
         CGRect gl = CGRectMake(faceR.origin.x + faceR.size.width * 0.18, faceR.origin.y + 1.5,
                                faceR.size.width * 0.64, faceR.size.height * 0.42);
@@ -361,7 +383,11 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
         _text.foregroundColor = gText.CGColor;
         _text.string = txt;
         CGFloat lh = f.lineHeight;
-        _text.frame = CGRectMake(faceR.origin.x, CGRectGetMidY(faceR) - lh / 2 + 0.5,
+        // Can giua theo chieu cao chu (in hoa: capHeight, thuong: xHeight)
+        BOOL caps = [txt isEqualToString:[txt uppercaseString]];
+        CGFloat glyphH = caps ? f.capHeight : f.xHeight;
+        CGFloat top = CGRectGetMidY(faceR) - (f.ascender - glyphH / 2.0);
+        _text.frame = CGRectMake(faceR.origin.x, top,
                                  faceR.size.width, lh);
     } else {
         _text.hidden = YES;
@@ -506,6 +532,24 @@ static void TWStyleKeyplane(UIView *v) {
     if (ok) {
         box.frame = v.bounds;
         box.backgroundColor = gBG.CGColor;
+
+        // Duong kinh chung = phim tron nho nhat -> cac phim tron deu nhau
+        CGFloat minD = 0;
+        for (id key in keys) {
+            if (!TreeVisible(key)) continue;
+            CGRect f = TreeFrame(key);
+            if (CGRectIsNull(f) || CGRectIsEmpty(f)) continue;
+            NSString *lb = nil;
+            TWKind k = KindForTree(key, &lb);
+            if (k != TWKindLetter && k != TWKindOther) continue;
+            if (ShouldSkipFrame(k, f.size)) continue;
+            CGFloat w = f.size.width - 2 * gInset, h = f.size.height - 2 * gInset - gDepth;
+            if (w <= 4 || h <= 4 || w > h * 1.35) continue;
+            CGFloat d = MIN(w, h);
+            if (minD == 0 || d < minD) minD = d;
+        }
+        if (minD > 0) gRoundD = minD;
+
         for (id key in keys) {
             if (!TreeVisible(key)) continue;
             CGRect f = TreeFrame(key);
