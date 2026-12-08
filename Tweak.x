@@ -124,8 +124,7 @@ typedef NS_ENUM(NSInteger, TWKind) {
     TWKindOther,    // phim chuc nang khac, giu chu goc
 };
 
-static TWKind KindForKey(UIView *v, NSString **outLabel) {
-    id tree = SafeObj(v, @selector(key));
+static TWKind KindForTree(id tree, NSString **outLabel) {
     NSString *name = [SafeStr(tree, @selector(name)) lowercaseString] ?: @"";
     NSString *disp = SafeStr(tree, @selector(displayString)) ?: @"";
     *outLabel = disp;
@@ -145,6 +144,10 @@ static TWKind KindForKey(UIView *v, NSString **outLabel) {
     return TWKindSkip;
 }
 
+static TWKind KindForKey(UIView *v, NSString **outLabel) {
+    return KindForTree(SafeObj(v, @selector(key)), outLabel);
+}
+
 static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     UIImageSymbolConfiguration *cfg =
         [UIImageSymbolConfiguration configurationWithPointSize:pt weight:UIImageSymbolWeightMedium];
@@ -160,6 +163,7 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
 #pragma mark - Lop phim may danh chu
 
 @interface TWKeyLayer : CALayer
+@property (nonatomic, strong) CALayer *eraser;
 @property (nonatomic, strong) CALayer *shadowL;
 @property (nonatomic, strong) CAGradientLayer *base;
 @property (nonatomic, strong) CAGradientLayer *ring;
@@ -179,6 +183,9 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     if ((self = [super init])) {
         CGFloat scale = UIScreen.mainScreen.scale;
         self.contentsScale = scale;
+
+        // Lop nen phu kin o phim de che mat phim goc cua iOS
+        _eraser = [CALayer layer];
 
         _shadowL = [CALayer layer];
         _shadowL.shadowColor = UIColor.blackColor.CGColor;
@@ -206,6 +213,7 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
         _icon.contentsScale = scale;
         _icon.contentsGravity = kCAGravityCenter;
 
+        [self addSublayer:_eraser];
         [self addSublayer:_shadowL];
         [self addSublayer:_base];
         [self addSublayer:_ring];
@@ -225,6 +233,8 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
 
     _kind = kind; _label = [label copy]; _lastBounds = b; _pressed = pressed; _gen = gGen;
     self.frame = b;
+    _eraser.frame = CGRectMake(0, 0, b.size.width, b.size.height);
+    _eraser.backgroundColor = gBG.CGColor;
 
     // Hinh dang: tron cho phim chu, vien thuoc cho phim rong
     CGRect area = CGRectInset(CGRectMake(0, 0, b.size.width, b.size.height), gInset, gInset);
@@ -316,6 +326,7 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
 
 #pragma mark - Gan vao phim
 
+static const CGFloat kPopupMinHeight = 75.0;
 static const void *kTWKey  = &kTWKey;
 static const void *kBusy   = &kBusy;
 
@@ -332,6 +343,8 @@ static void TWStyleKey(UIView *v, BOOL pressed, BOOL animated) {
 
     NSString *label = nil;
     TWKind kind = gEnabled ? KindForKey(v, &label) : TWKindSkip;
+    // Bong bong phong to khi nhan / popup giu nguyen kieu goc
+    if (v.bounds.size.height > kPopupMinHeight) kind = TWKindSkip;
     TWKeyLayer *tw = objc_getAssociatedObject(v, kTWKey);
 
     [CATransaction begin];
@@ -375,6 +388,114 @@ static void tw_setState(id self, SEL _cmd, NSInteger st) {
     TWStyleKey((UIView *)self, st == KB_STATE_ACTIVE, YES);
 }
 
+#pragma mark - Toan bo hang phim
+// iOS ve phan lon phim chu thanh MOT anh tren UIKBKeyplaneView (khong co UIKBKeyView rieng),
+// nen ta ve lai tat ca phim tu cay keyplane, dat duoi cac subview (popup, phim dac biet).
+
+static const void *kKPContainer = &kKPContainer;
+static const void *kKPLayers    = &kKPLayers;
+static const void *kKPSig       = &kKPSig;
+static const void *kKPBusy      = &kKPBusy;
+
+static CGRect TreeFrame(id key) {
+    if (!key || ![key respondsToSelector:@selector(frame)]) return CGRectNull;
+    return ((CGRect (*)(id, SEL))objc_msgSend)(key, @selector(frame));
+}
+
+static BOOL TreeVisible(id key) {
+    if (![key respondsToSelector:@selector(visible)]) return YES;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(key, @selector(visible));
+}
+
+static void TWStyleKeyplane(UIView *v) {
+    if (!v.window || CGRectIsEmpty(v.bounds)) return;
+    if (objc_getAssociatedObject(v, kKPBusy)) return;
+    objc_setAssociatedObject(v, kKPBusy, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+    id plane = SafeObj(v, @selector(keyplane));
+    NSArray *keys = SafeObj(plane, @selector(keys));
+    CALayer *box = objc_getAssociatedObject(v, kKPContainer);
+
+    NSString *sig = [NSString stringWithFormat:@"%p|%@|%lu|%d", plane,
+                     NSStringFromCGRect(v.bounds), (unsigned long)gGen, gEnabled];
+    if (box && [sig isEqualToString:objc_getAssociatedObject(v, kKPSig)]) {
+        objc_setAssociatedObject(v, kKPBusy, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    objc_setAssociatedObject(v, kKPSig, sig, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+
+    if (!box) {
+        box = [CALayer layer];
+        objc_setAssociatedObject(v, kKPContainer, box, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    // Dat ngay tren lop anh phim goc, nhung duoi cac UIKBKeyView (phim dac biet, popup)
+    Class keyViewCls = objc_getClass("UIKBKeyView");
+    NSArray *subs = [v.layer.sublayers copy];
+    NSInteger idx = 0;
+    for (NSInteger i = 0; i < (NSInteger)subs.count; i++) {
+        CALayer *l = subs[i];
+        if (l == box) continue;
+        id del = l.delegate;
+        if (!(keyViewCls && [del isKindOfClass:keyViewCls])) idx = i + 1;
+    }
+    [box removeFromSuperlayer];
+    [v.layer insertSublayer:box atIndex:(unsigned)MIN(idx, (NSInteger)v.layer.sublayers.count)];
+    box.sublayers = nil;
+    NSMutableDictionary *map = [NSMutableDictionary dictionary];
+
+    BOOL ok = gEnabled && [keys isKindOfClass:[NSArray class]] && keys.count > 0;
+    box.hidden = !ok;
+    if (ok) {
+        box.frame = v.bounds;
+        box.backgroundColor = gBG.CGColor;
+        for (id key in keys) {
+            if (!TreeVisible(key)) continue;
+            CGRect f = TreeFrame(key);
+            if (CGRectIsNull(f) || CGRectIsEmpty(f)) continue;
+            NSString *label = nil;
+            TWKind kind = KindForTree(key, &label);
+            if (kind == TWKindSkip) continue;
+            TWKeyLayer *tw = [TWKeyLayer layer];
+            [box addSublayer:tw];
+            [tw applyKind:kind label:label bounds:f pressed:NO];
+            map[[NSValue valueWithNonretainedObject:key]] = tw;
+        }
+    }
+    objc_setAssociatedObject(v, kKPLayers, map, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
+    [CATransaction commit];
+    objc_setAssociatedObject(v, kKPBusy, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+%group Keyplane
+%hook UIKBKeyplaneView
+- (void)didMoveToWindow {
+    %orig;
+    TWStyleKeyplane((UIView *)self);
+}
+- (void)layoutSubviews {
+    %orig;
+    TWStyleKeyplane((UIView *)self);
+}
+%end
+%end
+
+// Hieu ung lun cho phim chu khi nhan
+static void (*orig_kpSetState)(id, SEL, NSInteger, id);
+static void tw_kpSetState(id self, SEL _cmd, NSInteger st, id key) {
+    orig_kpSetState(self, _cmd, st, key);
+    NSDictionary *map = objc_getAssociatedObject(self, kKPLayers);
+    TWKeyLayer *tw = key ? map[[NSValue valueWithNonretainedObject:key]] : nil;
+    if (!tw) return;
+    [CATransaction begin];
+    [CATransaction setAnimationDuration:0.06];
+    [tw applyKind:tw.kind label:tw.label bounds:tw.lastBounds pressed:(st == KB_STATE_ACTIVE)];
+    [CATransaction commit];
+}
+
 #pragma mark - Nen
 
 static const void *kBgKey    = &kBgKey;
@@ -416,4 +537,11 @@ static const void *kBgGenKey = &kBgGenKey;
     if (kv && class_getInstanceMethod(kv, @selector(setState:)))
         MSHookMessageEx(kv, @selector(setState:), (IMP)tw_setState, (IMP *)&orig_setState);
     if (objc_getClass("UIKBInputBackdropView")) %init(Backdrop);
+
+    Class kp = objc_getClass("UIKBKeyplaneView");
+    if (kp) {
+        %init(Keyplane);
+        if (class_getInstanceMethod(kp, @selector(setState:forKey:)))
+            MSHookMessageEx(kp, @selector(setState:forKey:), (IMP)tw_kpSetState, (IMP *)&orig_kpSetState);
+    }
 }
