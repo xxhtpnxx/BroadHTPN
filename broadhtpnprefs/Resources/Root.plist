@@ -100,7 +100,7 @@
 			<key>cellClass</key>
 			<string>BHColorCell</string>
 			<key>default</key>
-			<string>#34343A</string>
+			<string>#3A3A3F</string>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>
@@ -116,7 +116,7 @@
 			<key>cellClass</key>
 			<string>BHColorCell</string>
 			<key>default</key>
-			<string>#121214</string>
+			<string>#1E1E21</string>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>
@@ -132,7 +132,7 @@
 			<key>cellClass</key>
 			<string>BHColorCell</string>
 			<key>default</key>
-			<string>#D9D9DC</string>
+			<string>#9A9AA0</string>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>
@@ -148,7 +148,7 @@
 			<key>cellClass</key>
 			<string>BHColorCell</string>
 			<key>default</key>
-			<string>#3C3C40</string>
+			<string>#2A2A2D</string>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>
@@ -180,7 +180,7 @@
 			<key>cellClass</key>
 			<string>BHColorCell</string>
 			<key>default</key>
-			<string>#8A1B2E</string>
+			<string>#8E1F33</string>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>
@@ -196,7 +196,7 @@
 			<key>cellClass</key>
 			<string>BHColorCell</string>
 			<key>default</key>
-			<string>#4C0A16</string>
+			<string>#5A0E1D</string>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>
@@ -280,7 +280,7 @@
 			<key>cell</key>
 			<string>PSSliderCell</string>
 			<key>default</key>
-			<integer>62</integer>
+			<integer>56</integer>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>
@@ -310,7 +310,7 @@
 			<key>cell</key>
 			<string>PSSliderCell</string>
 			<key>default</key>
-			<real>2.0</real>
+			<real>1.2</real>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>
@@ -334,7 +334,7 @@
 			<key>cell</key>
 			<string>PSSliderCell</string>
 			<key>default</key>
-			<real>2.5</real>
+			<real>2.0</real>
 			<key>defaults</key>
 			<string>com.htpn.broadhtpn</string>
 			<key>key</key>

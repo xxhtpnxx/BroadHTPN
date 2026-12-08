@@ -76,21 +76,21 @@ static void LoadPrefs(void) {
     gConcave   = BoolPref(d, @"concave", YES);
 
     gBG      = ColorFromHex([d objectForKey:@"bgColor"],   @"#141416");
-    gFaceTop = ColorFromHex([d objectForKey:@"faceTop"],   @"#34343A");
-    gFaceBot = ColorFromHex([d objectForKey:@"faceBot"],   @"#121214");
-    gRingTop = ColorFromHex([d objectForKey:@"ringTop"],   @"#D9D9DC");
-    gRingBot = ColorFromHex([d objectForKey:@"ringBot"],   @"#3C3C40");
+    gFaceTop = ColorFromHex([d objectForKey:@"faceTop"],   @"#3A3A3F");
+    gFaceBot = ColorFromHex([d objectForKey:@"faceBot"],   @"#1E1E21");
+    gRingTop = ColorFromHex([d objectForKey:@"ringTop"],   @"#9A9AA0");
+    gRingBot = ColorFromHex([d objectForKey:@"ringBot"],   @"#2A2A2D");
     gBase    = ColorFromHex([d objectForKey:@"baseColor"], @"#2A2A2E");
-    gDelTop  = ColorFromHex([d objectForKey:@"delTop"],    @"#8A1B2E");
-    gDelBot  = ColorFromHex([d objectForKey:@"delBot"],    @"#4C0A16");
+    gDelTop  = ColorFromHex([d objectForKey:@"delTop"],    @"#8E1F33");
+    gDelBot  = ColorFromHex([d objectForKey:@"delBot"],    @"#5A0E1D");
     gText    = ColorFromHex([d objectForKey:@"textColor"], @"#ECE6D6");
 
     NSString *f = [d objectForKey:@"font"];
     gFont = ([f isKindOfClass:[NSString class]] && f.length) ? f : @"Georgia";
 
-    gTextScale = NumPref(d, @"textScale", 62, 30, 90) / 100.0;
-    gInset     = NumPref(d, @"inset",     2.0, 0, 8);
-    gRing      = NumPref(d, @"ring",      2.5, 0, 6);
+    gTextScale = NumPref(d, @"textScale", 56, 30, 90) / 100.0;
+    gInset     = NumPref(d, @"inset",     1.2, 0, 8);
+    gRing      = NumPref(d, @"ring",      2.0, 0, 6);
     gDepth     = NumPref(d, @"depth",     3.0, 0, 12);
     gPress     = MIN(NumPref(d, @"press", 4.0, 0, 12), gDepth);
     gShadow    = NumPref(d, @"shadow",    0.95, 0, 1);
@@ -254,7 +254,9 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     self.hidden = NO;
 
     CGRect shape = area;
-    BOOL round = (area.size.width <= area.size.height * 1.25);
+    BOOL isFunc = (kind == TWKindShift || kind == TWKindDelete || kind == TWKindReturn
+                   || kind == TWKindSpace || kind == TWKindMore);
+    BOOL round = !isFunc && (area.size.width <= area.size.height * 1.35);
     if (round) {
         CGFloat d = MIN(area.size.width, area.size.height);
         shape = CGRectMake(CGRectGetMidX(area) - d / 2, CGRectGetMidY(area) - d / 2, d, d);
@@ -278,6 +280,8 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     _ring.frame = moved;
     _ring.cornerRadius = radius;
     _ring.colors = @[(id)gRingTop.CGColor, (id)gRingBot.CGColor];
+    _ring.borderWidth = 0.6;
+    _ring.borderColor = [UIColor colorWithWhite:1 alpha:0.18].CGColor;
 
     CGRect faceR = CGRectInset(moved, gRing, gRing);
     _face.frame = faceR;
@@ -288,8 +292,8 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
     // Lom: toi o tren, sang dan xuong duoi. Loi: nguoc lai.
     _face.colors = gConcave ? @[(id)fBot.CGColor, (id)fTop.CGColor]
                             : @[(id)fTop.CGColor, (id)fBot.CGColor];
-    _face.borderWidth = gConcave ? 1.2 : 0.75;
-    _face.borderColor = [UIColor colorWithWhite:0 alpha:gConcave ? 0.9 : 0.7].CGColor;
+    _face.borderWidth = 1.0;
+    _face.borderColor = [UIColor colorWithWhite:0 alpha:0.75].CGColor;
     _face.opacity = pressed ? 0.9 : 1.0;
 
     CGFloat fr = MAX(0, radius - gRing);
@@ -309,9 +313,9 @@ static UIImage *SymbolImage(NSString *symbol, CGFloat pt, UIColor *color) {
         [ip appendPath:[UIBezierPath bezierPathWithRoundedRect:_inner.bounds cornerRadius:fr]];
         _inner.path = ip.CGPath;
         _inner.shadowPath = ip.CGPath;
-        _inner.shadowOffset = CGSizeMake(0, pressed ? 1.5 : 3.0);
-        _inner.shadowRadius = pressed ? 2.0 : 3.0;
-        _inner.shadowOpacity = 0.9;
+        _inner.shadowOffset = CGSizeMake(0, pressed ? 1.0 : 2.0);
+        _inner.shadowRadius = pressed ? 1.5 : 2.5;
+        _inner.shadowOpacity = 0.55;
     } else {
         CGRect gl = CGRectMake(faceR.origin.x + faceR.size.width * 0.18, faceR.origin.y + 1.5,
                                faceR.size.width * 0.64, faceR.size.height * 0.42);
